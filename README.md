@@ -2,6 +2,10 @@
 
 Aplicación local en español para clonar una voz con autorización y convertir texto a MP3. No tiene inicio de sesión ni está diseñada para publicarse en internet. No agregues reglas de router, túneles ni reenvíos de puertos: el servicio solo escucha en tu propio equipo.
 
+## Motor y licencia
+
+La aplicación ejecuta `coqui-tts` y el modelo XTTS-v2 localmente, sin pagar por uso de una API ni por minuto de generación. El código de la biblioteca se distribuye bajo su propia licencia; el modelo XTTS-v2 está sujeto a la licencia CPML, que limita su uso a fines no comerciales. Lee y acepta esa licencia antes de descargar o utilizar el modelo; “gratuito en local” no significa uso comercial gratuito.
+
 ## Instalación sencilla en Windows
 
 1. Instala [Docker Desktop](https://www.docker.com/products/docker-desktop/) y ábrelo. Espera hasta que indique que Docker está funcionando.
@@ -10,7 +14,7 @@ Aplicación local en español para clonar una voz con autorización y convertir 
 4. La primera vez, el programa te pedirá confirmar que aceptas la licencia no comercial de XTTS-v2. Lee la [licencia CPML](https://coqui.ai/cpml) antes de responder. Si no la aceptas, no se creará `.env` ni se iniciará la aplicación.
 5. Cuando termine, se abrirá <http://localhost:8000>. En el navegador puedes instalar la aplicación desde el menú **Instalar aplicación** o **Añadir a pantalla de inicio**.
 
-La primera instalación construye la imagen y el primer arranque descarga el modelo XTTS-v2 (aproximadamente 2 GB). Puede tardar varios minutos y requiere conexión a internet. Mantén Docker Desktop abierto. La imagen usa PyTorch CPU; CUDA no está configurado ni habilitado.
+El botón `iniciar.bat` requiere Docker Desktop. La primera instalación construye la imagen y el primer arranque descarga el modelo XTTS-v2 (aproximadamente 2 GB). Puede tardar varios minutos y requiere conexión a internet. Mantén Docker Desktop abierto. La imagen usa PyTorch CPU; CUDA no está configurado ni habilitado. El procesamiento en CPU puede ser lento.
 
 Para apagarla, ejecuta `detener.bat`. No elimina tus audios, las voces clonadas ni el modelo descargado. Para volver a iniciar, ejecuta `iniciar.bat`.
 
@@ -33,7 +37,8 @@ Para apagarla, ejecuta `detener.bat`. No elimina tus audios, las voces clonadas 
 
 ## Requisitos y solución de problemas
 
-- Windows 10/11 de 64 bits, Docker Desktop y conexión a internet para la descarga inicial del modelo.
+- Para iniciar con doble clic: Windows 10/11 de 64 bits, Docker Desktop en ejecución, conexión a internet para descargar la imagen y el modelo XTTS-v2, y espacio libre para ambos (el modelo ocupa aproximadamente 2 GB).
+- Alternativa para desarrollo sin Docker: Python 3.11 y FFmpeg/ffprobe instalados. Sigue la sección de desarrollo para instalar las dependencias de Python e iniciar API y worker manualmente. Esta alternativa no hace que `iniciar.bat` funcione sin Docker.
 - Para desarrollo local y las pruebas DSP, instala FFmpeg (incluye `ffprobe`) con `winget install --id Gyan.FFmpeg.Shared --exact`, abre una terminal nueva y verifica con `ffmpeg -version` y `ffprobe -version`. También puedes instalar un paquete de FFmpeg desde [ffmpeg.org](https://ffmpeg.org/download.html) y agregar su carpeta `bin` al `PATH`.
 - Si `iniciar.bat` indica que no encuentra Docker, instala Docker Desktop, ábrelo y vuelve a intentarlo.
 - Si la API no responde, abre una terminal en esta carpeta y ejecuta `docker compose logs --tail=100`. Revisa que el puerto local 8000 esté libre.

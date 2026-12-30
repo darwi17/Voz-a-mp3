@@ -6,6 +6,7 @@ from shared.core import *
 
 app = FastAPI(title="Voz a MP3")
 LANGS = ["es", "en", "pt", "fr", "it", "de"]
+DEFAULT_LANG = "es"
 BASE = ["Ana Florence", "Claribel Dervla", "Damien Black", "Viktor Eka"]
 MAX_MB, MAX_CHARS = env("MAX_UPLOAD_MB", 20), env("MAX_TEXT_CHARS", 5000)
 
@@ -29,7 +30,8 @@ def icon():
 
 @app.get("/api/config")
 def config():
-    return {"languages": LANGS, "max_chars": MAX_CHARS, "max_mb": MAX_MB}
+    return {"languages": LANGS, "default_language": DEFAULT_LANG,
+            "max_chars": MAX_CHARS, "max_mb": MAX_MB}
 
 @app.get("/api/voices")
 def voices():
@@ -64,7 +66,7 @@ def delete_voice(voice_id: str):
 class TTS(BaseModel):
     text: str
     voice_id: str
-    language: str = "es"
+    language: str = DEFAULT_LANG
     speed: float = Field(1.0, ge=0.7, le=1.4)
     title: str = Field("Mi audio", max_length=80)
 

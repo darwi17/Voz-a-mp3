@@ -30,10 +30,24 @@ def test_pwa_resources_are_served(tmp_path, monkeypatch):
     assert client.get("/icon.svg").headers["content-type"].startswith("image/svg+xml")
 
 
+def test_homepage_has_language_fallback_and_server_diagnostic(tmp_path, monkeypatch):
+    client = client_with_storage(tmp_path, monkeypatch)
+
+    html = client.get("/").text
+    assert html.count('<option value="es" selected>Español</option>') == 2
+    assert html.count('<option value="en">Inglés</option>') == 2
+    assert "http://127.0.0.1:<puerto>" in html
+    assert "window.location.protocol==='file:'" in html
+    assert "Procesando voz..." in html
+    assert ">Texto a voz</button>" in html
+
+
 def test_api_config_and_base_voices(tmp_path, monkeypatch):
     client = client_with_storage(tmp_path, monkeypatch)
 
-    assert client.get("/api/config").json()["languages"]
+    config = client.get("/api/config").json()
+    assert config["languages"][:2] == ["es", "en"]
+    assert config["default_language"] == "es"
     base_voices = client.get("/api/voices").json()
     assert base_voices
     assert all(voice["base"] for voice in base_voices)

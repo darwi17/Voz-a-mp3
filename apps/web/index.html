@@ -16,10 +16,10 @@ input,select,textarea,button{font:inherit;color:inherit;background:var(--card);b
 </style>
 </head>
 <h1>Voz a MP3</h1>
-<nav><button id="t1" aria-selected="true">Clonar voz</button><button id="t2" aria-selected="false">Texto a MP3</button></nav>
+<nav><button id="t1" aria-selected="true">Clonar voz</button><button id="t2" aria-selected="false">Texto a voz</button></nav>
 <section id="p1">
 <label>Nombre de la voz<input id="name" maxlength="60"></label>
-<label>Idioma<select class="lang" id="lang1"></select></label>
+<label>Idioma<select class="lang" id="lang1"><option value="es" selected>Español</option><option value="en">Inglés</option></select></label>
 <label>Audio (WAV, MP3 o M4A; ideal 20 a 60 s)<input type="file" id="file" accept=".wav,.mp3,.m4a,audio/*"></label>
 <button id="rec">Grabar con el micrófono</button><audio id="preview" controls hidden></audio>
 <label><input type="checkbox" id="consent"> Es mi voz o tengo autorización expresa de su dueño para clonarla.</label>
@@ -27,7 +27,7 @@ input,select,textarea,button{font:inherit;color:inherit;background:var(--card);b
 </section>
 <section id="p2" hidden>
 <label>Voz<select id="voice"></select></label><button id="del">Borrar voz elegida</button>
-<label>Idioma<select class="lang" id="lang2"></select></label>
+<label>Idioma<select class="lang" id="lang2"><option value="es" selected>Español</option><option value="en">Inglés</option></select></label>
 <label>Velocidad<input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1"></label>
 <label>Título<input id="title" value="Mi audio" maxlength="80"></label>
 <label>Texto <small id="count"></small><textarea id="text" rows="8"></textarea></label>
@@ -37,17 +37,32 @@ input,select,textarea,button{font:inherit;color:inherit;background:var(--card);b
 <p id="msg" role="status"></p>
 <script>
 const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+const serverError='Para usar la aplicación, ejecuta iniciar.bat y abre http://127.0.0.1:<puerto> en el navegador.';
 let recorded, recorder, max=5000;
-async function api(url,opt){const r=await fetch(url,opt);if(r.status===204)return;const d=await r.json();
+async function api(url,opt){let r;
+ try{r=await fetch(url,opt)}catch{throw Error(serverError)}
+ if(r.status===204)return;const d=await r.json().catch(()=>null);
  if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Revisa los datos.');return d}
 async function voices(){const v=await api('/api/voices');$('voice').replaceChildren(...v.map(x=>new Option(x.name,x.id)))}
 function tab(n){for(const i of [1,2]){$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n)}say('')}
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
 function count(){$('count').textContent=`${$('text').value.length}/${max}`}
 $('text').oninput=count;
-api('/api/config').then(c=>{max=c.max_chars;$('text').maxLength=max;count();
- for(const s of document.querySelectorAll('.lang'))s.append(...c.languages.map(l=>new Option(l,l)))});
-voices();
+function populateLanguages(languages,defaultLanguage='es'){
+ const labels={es:'Español',en:'Inglés',pt:'Portugués',fr:'Francés',it:'Italiano',de:'Alemán'};
+ for(const s of document.querySelectorAll('.lang')){
+  const selected=s.value;
+  const existing=new Set([...s.options].map(o=>o.value));
+  for(const l of languages)if(!existing.has(l))s.add(new Option(labels[l]||l,l));
+  s.value=selected||defaultLanguage||'es';
+ }
+}
+if(window.location.protocol==='file:')say(serverError);
+else{
+ api('/api/config').then(c=>{max=c.max_chars;$('text').maxLength=max;count();
+  populateLanguages(c.languages,c.default_language)}).catch(()=>say(serverError));
+ voices().catch(()=>say(serverError));
+}
 $('file').onchange=()=>{recorded=null;const f=$('file').files[0];if(f){$('preview').src=URL.createObjectURL(f);$('preview').hidden=false}};
 $('rec').onclick=async()=>{
  if(recorder?.state==='recording'){recorder.stop();return}
@@ -63,10 +78,16 @@ async function run(btn,send,done){btn.disabled=true;
   while(j.status==='queued'||j.status==='processing');
   if(j.status==='failed')throw Error(j.error);await done(job_id)}
  catch(e){say(e.message)}finally{btn.disabled=false}}
-$('clone').onclick=()=>{const f=recorded||$('file').files[0];
- if(!f||!$('name').value.trim()||!$('consent').checked)return say('Falta el nombre, el audio o la autorización.');
- const d=new FormData();d.append('file',f);d.append('name',$('name').value);d.append('language',$('lang1').value);d.append('consent',true);
- run($('clone'),()=>api('/api/voices',{method:'POST',body:d}),async()=>{await voices();say('Voz lista. Ya puedes usarla en Texto a MP3.')})};
+$('clone').onclick=async()=>{
+ try{
+  const f=recorded||$('file').files[0];
+  if(window.location.protocol==='file:')return say(serverError);
+  if(!f||!$('name').value.trim()||!$('consent').checked)return say('Falta el nombre, el audio o la autorización.');
+  const d=new FormData();d.append('file',f);d.append('name',$('name').value);d.append('language',$('lang1').value);d.append('consent',true);
+  say('Procesando voz...');
+  await run($('clone'),()=>api('/api/voices',{method:'POST',body:d}),async()=>{await voices();say('Voz lista. Ya puedes usarla en Texto a voz.')});
+ }catch(e){say(e&&e.message?e.message:'No se pudo procesar la voz. Inténtalo de nuevo.')}
+};
 $('gen').onclick=()=>run($('gen'),()=>api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({text:$('text').value,voice_id:$('voice').value,language:$('lang2').value,speed:+$('speed').value,title:$('title').value})}),
  id=>{const u=`/api/jobs/${id}/mp3`;$('result').src=u;$('dl').href=u;$('result').hidden=$('dl').hidden=false;say('MP3 listo.')});
