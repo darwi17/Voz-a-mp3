@@ -1,0 +1,50 @@
+name: Sync private Hugging Face Space
+
+on:
+  push:
+    branches:
+      - darwi17-easy-install-pwa-ci
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Voz-a-mp3
+        uses: actions/checkout@v4
+
+      - name: Sync to the private Docker Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID || secrets.HF_SPACE_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          : "${HF_TOKEN:?Add an HF_TOKEN GitHub Actions secret with write access.}"
+          : "${HF_SPACE_ID:?Add HF_SPACE_ID as a GitHub Actions variable or secret.}"
+
+          if [[ ! "$HF_SPACE_ID" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "HF_SPACE_ID must have the form owner/space-name." >&2
+            exit 1
+          fi
+
+          space_info="$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer $HF_TOKEN" \
+            "https://huggingface.co/api/spaces/$HF_SPACE_ID")"
+          if ! jq -e '.private == true and ((.sdk // ((.cardData // {}).sdk)) == "docker")' \
+            <<<"$space_info" >/dev/null; then
+            echo "HF_SPACE_ID must identify an existing private Docker Space." >&2
+            exit 1
+          fi
+
+          credentials="$HOME/.git-credentials"
+          trap 'rm -f "$credentials"' EXIT
+          printf 'https://user:%s@huggingface.co\n' "$HF_TOKEN" >"$credentials"
+          chmod 600 "$credentials"
+
+          git -c credential.helper=store push --force \
+            "https://huggingface.co/spaces/$HF_SPACE_ID" HEAD:main

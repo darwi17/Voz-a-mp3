@@ -28,9 +28,9 @@ El botón `iniciar.bat` requiere Docker Desktop. La primera instalación constru
 
 ## Despliegue en Hugging Face Spaces
 
-El Dockerfile también sirve como Docker Space: `web.py` ejecuta la API y el worker en un mismo contenedor, y escucha en el puerto 7860. La configuración del Space está declarada en los metadatos YAML de este README.
-
-La aplicación no tiene inicio de sesión: crea el Space como **privado** para no exponer voces ni audios. Antes de iniciar el Space, acepta la licencia CPML de XTTS-v2 y configura `COQUI_TOS_AGREED=1` en sus variables/secretos; si no se acepta, el contenedor no arranca. Necesitarás hardware con memoria suficiente para el modelo XTTS-v2 (aproximadamente 2 GB de descarga, además de la memoria del proceso). Los archivos guardados dentro de un Space pueden perderse al reiniciarlo si no habilitas almacenamiento persistente.
+1. Crea un Space **privado** con SDK Docker y almacenamiento persistente; acepta la licencia CPML de XTTS-v2.
+2. En GitHub Actions, crea el secreto `HF_TOKEN` con permiso de escritura y la variable `HF_SPACE_ID=usuario/nombre-del-space`. En Hugging Face configura `COQUI_TOS_AGREED=1` después de aceptar la licencia.
+3. El workflow sincroniza cada actualización de esta rama. Abre el Space en `https://huggingface.co/spaces/usuario/nombre-del-space`.
 
 Para apagarla, ejecuta `detener.bat`. No elimina tus audios, las voces clonadas ni el modelo descargado. Para volver a iniciar, ejecuta `iniciar.bat`.
 
