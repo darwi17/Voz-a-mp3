@@ -1,0 +1,19 @@
+{
+  "name": "Voz a MP3",
+  "short_name": "Voz a MP3",
+  "description": "Clona una voz autorizada y convierte texto a MP3 en tu equipo.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#3346c4",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#3346c4"/>
+  <path d="M111 222h54l91-74v216l-91-74h-54z" fill="#fff"/>
+  <path d="M300 207c24 26 24 72 0 98m43-139c46 47 46 133 0 180" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="28"/>
+  <text x="256" y="416" fill="#fff" font-family="system-ui,sans-serif" font-size="58" font-weight="700" text-anchor="middle">MP3</text>
+</svg>

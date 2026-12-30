@@ -1,0 +1,75 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3346c4"><meta name="description" content="Clona una voz autorizada y convierte texto a MP3 en tu equipo.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Voz a MP3</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f6;--card:#fff;--ink:#17213a;--line:#c5cddd;--accent:#3346c4}
+@media(prefers-color-scheme:dark){:root{--bg:#111729;--card:#1b2339;--ink:#e8ecf7;--line:#3a4666;--accent:#8796ff}}
+body{margin:0 auto;max-width:36rem;padding:1.5rem 1rem;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+section{background:var(--card);padding:1.25rem;border-radius:0 0 12px 12px}
+nav{display:flex}nav button{flex:1;border:0;border-bottom:3px solid var(--line);background:none}
+nav button[aria-selected=true]{border-color:var(--accent);background:var(--card)}
+label{display:block;margin:.8rem 0}input,select,textarea{width:100%;box-sizing:border-box;margin-top:.25rem}
+input[type=checkbox]{width:auto}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.55rem}
+.go{background:var(--accent);color:var(--card);border:0;width:100%}button:disabled{opacity:.5}audio{width:100%}
+</style>
+</head>
+<h1>Voz a MP3</h1>
+<nav><button id="t1" aria-selected="true">Clonar voz</button><button id="t2" aria-selected="false">Texto a MP3</button></nav>
+<section id="p1">
+<label>Nombre de la voz<input id="name" maxlength="60"></label>
+<label>Idioma<select class="lang" id="lang1"></select></label>
+<label>Audio (WAV, MP3 o M4A; ideal 20 a 60 s)<input type="file" id="file" accept=".wav,.mp3,.m4a,audio/*"></label>
+<button id="rec">Grabar con el micrófono</button><audio id="preview" controls hidden></audio>
+<label><input type="checkbox" id="consent"> Es mi voz o tengo autorización expresa de su dueño para clonarla.</label>
+<button class="go" id="clone">Clonar voz</button>
+</section>
+<section id="p2" hidden>
+<label>Voz<select id="voice"></select></label><button id="del">Borrar voz elegida</button>
+<label>Idioma<select class="lang" id="lang2"></select></label>
+<label>Velocidad<input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1"></label>
+<label>Título<input id="title" value="Mi audio" maxlength="80"></label>
+<label>Texto <small id="count"></small><textarea id="text" rows="8"></textarea></label>
+<button class="go" id="gen">Generar MP3</button>
+<audio id="result" controls hidden></audio><p><a id="dl" hidden download="audio.mp3">Descargar MP3</a></p>
+</section>
+<p id="msg" role="status"></p>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+let recorded, recorder, max=5000;
+async function api(url,opt){const r=await fetch(url,opt);if(r.status===204)return;const d=await r.json();
+ if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Revisa los datos.');return d}
+async function voices(){const v=await api('/api/voices');$('voice').replaceChildren(...v.map(x=>new Option(x.name,x.id)))}
+function tab(n){for(const i of [1,2]){$('p'+i).hidden=i!==n;$('t'+i).setAttribute('aria-selected',i===n)}say('')}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+function count(){$('count').textContent=`${$('text').value.length}/${max}`}
+$('text').oninput=count;
+api('/api/config').then(c=>{max=c.max_chars;$('text').maxLength=max;count();
+ for(const s of document.querySelectorAll('.lang'))s.append(...c.languages.map(l=>new Option(l,l)))});
+voices();
+$('file').onchange=()=>{recorded=null;const f=$('file').files[0];if(f){$('preview').src=URL.createObjectURL(f);$('preview').hidden=false}};
+$('rec').onclick=async()=>{
+ if(recorder?.state==='recording'){recorder.stop();return}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+  recorder=new MediaRecorder(s);recorder.ondataavailable=e=>parts.push(e.data);
+  recorder.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(parts,{type:recorder.mimeType});
+   recorded=new File([b],'grabacion.'+(b.type.includes('mp4')?'mp4':b.type.includes('ogg')?'ogg':'webm'));
+   $('file').value='';$('preview').src=URL.createObjectURL(b);$('preview').hidden=false;$('rec').textContent='Grabar de nuevo'};
+  recorder.start();$('rec').textContent='Detener grabación'}catch{say('No se pudo usar el micrófono. Revisa el permiso.')}};
+async function run(btn,send,done){btn.disabled=true;
+ try{const {job_id}=await send();let j;
+  do{await new Promise(r=>setTimeout(r,1500));j=await api('/api/jobs/'+job_id);say('Estado: '+j.status)}
+  while(j.status==='queued'||j.status==='processing');
+  if(j.status==='failed')throw Error(j.error);await done(job_id)}
+ catch(e){say(e.message)}finally{btn.disabled=false}}
+$('clone').onclick=()=>{const f=recorded||$('file').files[0];
+ if(!f||!$('name').value.trim()||!$('consent').checked)return say('Falta el nombre, el audio o la autorización.');
+ const d=new FormData();d.append('file',f);d.append('name',$('name').value);d.append('language',$('lang1').value);d.append('consent',true);
+ run($('clone'),()=>api('/api/voices',{method:'POST',body:d}),async()=>{await voices();say('Voz lista. Ya puedes usarla en Texto a MP3.')})};
+$('gen').onclick=()=>run($('gen'),()=>api('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({text:$('text').value,voice_id:$('voice').value,language:$('lang2').value,speed:+$('speed').value,title:$('title').value})}),
+ id=>{const u=`/api/jobs/${id}/mp3`;$('result').src=u;$('dl').href=u;$('result').hidden=$('dl').hidden=false;say('MP3 listo.')});
+$('del').onclick=async()=>{await api('/api/voices/'+$('voice').value,{method:'DELETE'});voices()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js');
+</script></html>
