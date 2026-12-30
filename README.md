@@ -1,3 +1,13 @@
+---
+title: Voz a MP3
+emoji: 🎙️
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Voz a MP3
 
 Aplicación local en español para clonar una voz con autorización y convertir texto a MP3. No tiene inicio de sesión ni está diseñada para publicarse en internet. No agregues reglas de router, túneles ni reenvíos de puertos: el servicio solo escucha en tu propio equipo.
@@ -15,6 +25,12 @@ La aplicación ejecuta `coqui-tts` y el modelo XTTS-v2 localmente, sin pagar por
 5. Cuando termine, se abrirá <http://localhost:8000>. En el navegador puedes instalar la aplicación desde el menú **Instalar aplicación** o **Añadir a pantalla de inicio**.
 
 El botón `iniciar.bat` requiere Docker Desktop. La primera instalación construye la imagen y el primer arranque descarga el modelo XTTS-v2 (aproximadamente 2 GB). Puede tardar varios minutos y requiere conexión a internet. Mantén Docker Desktop abierto. La imagen usa PyTorch CPU; CUDA no está configurado ni habilitado. El procesamiento en CPU puede ser lento.
+
+## Despliegue en Hugging Face Spaces
+
+El Dockerfile también sirve como Docker Space: `web.py` ejecuta la API y el worker en un mismo contenedor, y escucha en el puerto 7860. La configuración del Space está declarada en los metadatos YAML de este README.
+
+La aplicación no tiene inicio de sesión: crea el Space como **privado** para no exponer voces ni audios. Antes de iniciar el Space, acepta la licencia CPML de XTTS-v2 y configura `COQUI_TOS_AGREED=1` en sus variables/secretos; si no se acepta, el contenedor no arranca. Necesitarás hardware con memoria suficiente para el modelo XTTS-v2 (aproximadamente 2 GB de descarga, además de la memoria del proceso). Los archivos guardados dentro de un Space pueden perderse al reiniciarlo si no habilitas almacenamiento persistente.
 
 Para apagarla, ejecuta `detener.bat`. No elimina tus audios, las voces clonadas ni el modelo descargado. Para volver a iniciar, ejecuta `iniciar.bat`.
 

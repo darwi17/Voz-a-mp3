@@ -154,6 +154,53 @@ def test_worker_rejects_missing_license_before_loading_xtts(monkeypatch):
         worker_main()
 
 
+def test_web_entrypoint_rejects_missing_license_before_starting_services(monkeypatch):
+    import web
+
+    monkeypatch.setenv("COQUI_TOS_AGREED", "0")
+    monkeypatch.setattr(
+        web,
+        "Thread",
+        lambda **kwargs: pytest.fail("El worker no debe iniciarse sin licencia."),
+    )
+
+    with pytest.raises(RuntimeError, match="licencia no comercial"):
+        web.main()
+
+
+def test_web_entrypoint_starts_worker_and_uses_configured_port(monkeypatch):
+    import web
+
+    started = {}
+
+    class FakeThread:
+        def __init__(self, **kwargs):
+            started["worker"] = kwargs["target"]
+            started["thread_name"] = kwargs["name"]
+            started["daemon"] = kwargs["daemon"]
+
+        def start(self):
+            started["thread_started"] = True
+
+    def run(app, **kwargs):
+        started["app"] = app
+        started["server"] = kwargs
+
+    monkeypatch.setenv("COQUI_TOS_AGREED", "1")
+    monkeypatch.setenv("PORT", "7860")
+    monkeypatch.setattr(web, "Thread", FakeThread)
+    monkeypatch.setattr(web.uvicorn, "run", run)
+
+    web.main()
+
+    assert started["worker"] is worker_main
+    assert started["thread_name"] == "xtts-worker"
+    assert started["daemon"] is True
+    assert started["thread_started"] is True
+    assert started["app"] is main.app
+    assert started["server"] == {"host": "0.0.0.0", "port": 7860}
+
+
 def test_tts_rejects_unknown_voice_and_missing_job(tmp_path, monkeypatch):
     client = client_with_storage(tmp_path, monkeypatch)
 

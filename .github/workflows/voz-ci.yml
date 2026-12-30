@@ -11,6 +11,8 @@ on:
       - "tests/**"
       - "workers/**"
       - "Dockerfile"
+      - "README.md"
+      - "web.py"
       - "docker-compose.yml"
       - "requirements*.txt"
   pull_request:
@@ -21,6 +23,8 @@ on:
       - "tests/**"
       - "workers/**"
       - "Dockerfile"
+      - "README.md"
+      - "web.py"
       - "docker-compose.yml"
       - "requirements*.txt"
   workflow_dispatch:
