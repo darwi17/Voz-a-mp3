@@ -5,7 +5,7 @@ Aplicación local en español para clonar una voz con autorización y convertir 
 ## Instalación sencilla en Windows
 
 1. Instala [Docker Desktop](https://www.docker.com/products/docker-desktop/) y ábrelo. Espera hasta que indique que Docker está funcionando.
-2. Descomprime este proyecto y abre la carpeta `Voz-a-mp3`.
+2. Descomprime este proyecto y abre la carpeta donde está `iniciar.bat`.
 3. Haz doble clic en `iniciar.bat`.
 4. La primera vez, el programa te pedirá confirmar que aceptas la licencia no comercial de XTTS-v2. Lee la [licencia CPML](https://coqui.ai/cpml) antes de responder. Si no la aceptas, no se creará `.env` ni se iniciará la aplicación.
 5. Cuando termine, se abrirá <http://localhost:8000>. En el navegador puedes instalar la aplicación desde el menú **Instalar aplicación** o **Añadir a pantalla de inicio**.
